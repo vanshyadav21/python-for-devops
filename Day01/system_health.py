@@ -1,43 +1,40 @@
 import psutil
 
-
-
-# giving limitation 
-
-Thershold = {
+# Resource usage thresholds (%)
+THRESHOLDS = {
     "CPU": 85.0,
     "Memory": 85.0,
     "Disk": 75.0,
 }
 
-# collecting all metric from computer
 def collect_metrics():
     return {
         "CPU": psutil.cpu_percent(interval=1),
         "Memory": psutil.virtual_memory().percent,
         "Disk": psutil.disk_usage("/").percent,
     }
+
 def evaluate(name, value, threshold):
     if value > threshold:
-        return f"WARNING (above {threshold:.0f}%)", False
-    return "Healthy", True
+        return f"HIGH (exceeds {threshold:.0f}% limit)", False
+    return "OK", True
 
 def main():
     try:
         metrics = collect_metrics()
-    except Exception as exc:  # psutil can fail on odd platforms/permissions
-        print("Could not read system metrics:", exc)
+    except Exception as exc:
+        print(f"Error: Unable to retrieve system metrics ({exc})")
         return
 
-    print("=== System Health Report ===")
+    print("--- System Health Check ---")
     all_healthy = True
     for name, value in metrics.items():
-        status, healthy = evaluate(name, value, Thershold[name])
+        status, healthy = evaluate(name, value, THRESHOLDS[name])
         all_healthy = all_healthy and healthy
-        print(f"{name:7}: {value:5.1f}%  -> {status}")
+        print(f"{name:<7} | {value:5.1f}% | {status}")
 
-    print("Overall:", "Healthy" if all_healthy else "NEEDS ATTENTION")
-
+    print("-" * 27)
+    print("Status:", "All systems normal" if all_healthy else "Action required: High resource usage detected")
 
 if __name__ == "__main__":
     main()
